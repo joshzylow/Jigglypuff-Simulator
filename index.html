@@ -1140,11 +1140,11 @@ function draw(){
     drawEnv(6,T.hawker.x,T.hawker.y+34,150,150);
     if(B.feastAt>0&&B.t<B.feastAt+10)drawEnv(20,B.zone.cx,B.zone.cy+42,170,170);
     for(const hz of T.hazards){ctx.save();ctx.translate(hz.x,hz.y);
-      if(hz.type==="road"){ctx.fillStyle="rgba(55,65,81,.55)";ctx.fillRect(-W/2,-27,W,54);
+      if(hz.type==="road"){ctx.fillStyle="rgba(55,65,81,.38)";ctx.fillRect(-W/2,-27,W,54);
+        ctx.strokeStyle="rgba(255,255,255,.75)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-W/2,-27);ctx.lineTo(W/2,-27);ctx.moveTo(-W/2,27);ctx.lineTo(W/2,27);ctx.stroke();
         ctx.strokeStyle="#ffd23f";ctx.lineWidth=4;ctx.setLineDash([26,20]);ctx.beginPath();ctx.moveTo(-W/2,0);ctx.lineTo(W/2,0);ctx.stroke();ctx.setLineDash([]);
-        ctx.globalAlpha=.85;for(let rx=-W/2+55;rx<W/2;rx+=110)drawEnv(8,rx,30,104,104);ctx.globalAlpha=1;
         ctx.font="1000 14px system-ui";ctx.textAlign="left";ctx.fillStyle="#fff";ctx.fillText("ROAD",-W/2+14,-34);
-        if(hz.carX>-90&&hz.carX<W+90)drawEnv(19,hz.carX-hz.x,30,104,104);}
+        if(hz.carX>-90&&hz.carX<W+90){ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(hz.carX-hz.x,24,46,10,0,0,7);ctx.fill();drawEnv(19,hz.carX-hz.x,30,104,104);}}
       else if(hz.type==="wet"){ctx.fillStyle="rgba(80,170,255,.38)";ctx.strokeStyle="#2b7bbb";ctx.lineWidth=3;
         ctx.beginPath();ctx.ellipse(0,0,hz.r,hz.r*.62,0,0,7);ctx.fill();ctx.stroke();
         drawEnv(7,0,34,76,76);
