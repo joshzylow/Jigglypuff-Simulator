@@ -47,7 +47,7 @@ input[type=range]{padding:0;accent-color:var(--red);border:0;min-height:28px}
 .chip{margin-left:auto;border:3px solid var(--yellow);border-radius:10px;color:#fff;font-weight:1000;padding:4px 10px;background:rgba(0,0,0,.12);white-space:nowrap}
 .chip+.chip{margin-left:0}
 .arena-wrap{position:relative;background:var(--cream);line-height:0;overflow:hidden}
-canvas{--arena-ratio:1.6;--arena-aspect:16/10;width:min(100%,calc(78svh*var(--arena-ratio)));height:auto;display:block;margin:0 auto;aspect-ratio:var(--arena-aspect)}
+canvas{background:#f6e7ce;--arena-ratio:1.6;--arena-aspect:16/10;width:min(100%,calc(78svh*var(--arena-ratio)));height:auto;display:block;margin:0 auto;aspect-ratio:var(--arena-aspect)}
 .roster-overlay{position:absolute;left:8px;top:8px;display:grid;gap:5px;max-height:calc(100% - 16px);overflow:hidden;pointer-events:none}
 .roster-row{display:flex;align-items:center;gap:5px;background:rgba(255,250,240,.72);border-radius:9px;padding:2px 6px 2px 2px}
 .roster-row img{width:34px;height:34px;object-fit:contain}
@@ -1134,20 +1134,37 @@ function drawCat(x,y,ang){
 }
 function draw(){
   if(!B)return;
-  ctx.clearRect(0,0,W,H);
+  /* Beige base first: camera pan/zoom/shake must never reveal white outside the arena art. */
+  ctx.fillStyle="#f6e7ce";ctx.fillRect(0,0,W,H);
   B.shake=Math.max(0,(B.shake||0)-.35);
   const aliveD=aliveEnts();
-  const tz=B.showdown&&aliveD.length===2?1.22:1;
-  B.zoom+=(tz-B.zoom)*.04;
-  if(aliveD.length===2){B.zoomX+=((aliveD[0].x+aliveD[1].x)/2-B.zoomX)*.05;B.zoomY+=((aliveD[0].y+aliveD[1].y)/2-B.zoomY)*.05;}
+  const showdownCam=B.showdown&&aliveD.length===2;
+  const tz=showdownCam?1.22:1;
+  B.zoom=clamp((B.zoom||1)+(tz-(B.zoom||1))*.04,1,1.22);
+  const camTX=showdownCam?(aliveD[0].x+aliveD[1].x)/2:W/2;
+  const camTY=showdownCam?(aliveD[0].y+aliveD[1].y)/2:H/2;
+  B.zoomX=((B.zoomX??W/2)+(camTX-(B.zoomX??W/2))*.05);
+  B.zoomY=((B.zoomY??H/2)+(camTY-(B.zoomY??H/2))*.05);
+  /* Clamp the visible rect inside the arena, with headroom for shake.
+     At zoom 1 this pins the centre to W/2,H/2; zoomed in, the centre
+     can move only until a view edge reaches the arena edge. */
+  const shakePad=(B.shake||0)/2+2;
+  const halfW=W/(2*B.zoom),halfH=H/(2*B.zoom);
+  B.zoomX=halfW+shakePad>=W/2?W/2:clamp(B.zoomX,halfW+shakePad,W-halfW-shakePad);
+  B.zoomY=halfH+shakePad>=H/2?H/2:clamp(B.zoomY,halfH+shakePad,H-halfH-shakePad);
   ctx.save();
   ctx.translate(W/2,H/2);ctx.scale(B.zoom,B.zoom);ctx.translate(-B.zoomX,-B.zoomY);
   if(B.shake>0)ctx.translate((Math.random()-.5)*B.shake,(Math.random()-.5)*B.shake);
   if(bgImg.complete&&bgImg.naturalWidth){const ia=bgImg.naturalWidth/bgImg.naturalHeight,ta=W/H;
     let sw=bgImg.naturalWidth,sh=bgImg.naturalHeight,sx=0,sy=0;
     if(ia>ta){sw=sh*ta;sx=(bgImg.naturalWidth-sw)/2;}else{sh=sw/ta;sy=(bgImg.naturalHeight-sh)/2;}
-    ctx.drawImage(bgImg,sx,sy,sw,sh,0,0,W,H);}
-  else{ctx.fillStyle="#fff3df";ctx.fillRect(0,0,W,H);}
+    /* Mirror-extend the beige arena art past every edge as a belt-and-braces
+       cover for shake/rounding, so no white can show beyond the PNG. */
+    for(const oy of[-H,0,H])for(const ox of[-W,0,W]){
+      ctx.save();ctx.translate(ox+(ox!==0?W:0),oy+(oy!==0?H:0));
+      ctx.scale(ox!==0?-1:1,oy!==0?-1:1);
+      ctx.drawImage(bgImg,sx,sy,sw,sh,0,0,W,H);ctx.restore();}}
+  else{ctx.fillStyle="#f6e7ce";ctx.fillRect(-W,-H,W*3,H*3);}
   for(const s of B.splats){ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.a);ctx.globalAlpha=s.alpha*Math.max(0,1-(s.t||0)/8);ctx.fillStyle=bloodOn?"#d90429":"#9a938c";
     ctx.beginPath();ctx.ellipse(0,0,s.rx,s.ry,0,0,7);ctx.fill();ctx.restore();}
   ctx.globalAlpha=1;
